@@ -1,0 +1,32 @@
+name: devto-pulse
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub may delay scheduled runs; treat timing as ±10-20 min
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pulse
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Poll DEV.to
+        env:
+          DEV_API_KEY: ${{ secrets.DEV_API_KEY }}
+        run: python devto_pulse.py poll
+      - name: Commit changes
+        run: |
+          git config user.name "devto-pulse"
+          git config user.email "devto-pulse@users.noreply.github.com"
+          git add data/pulse.csv
+          git diff --cached --quiet || git commit -m "pulse $(date -u +%FT%TZ)"
+          git push
