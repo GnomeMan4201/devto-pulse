@@ -8,6 +8,11 @@ Logs view/reaction/comment counts on your own DEV.to posts over time, so you can
 3. Add it to the repo under Settings → Secrets → Actions as `DEV_API_KEY`.
 4. Go to Actions → devto-pulse → Run workflow once. After that it runs every ~10 min.
 
+If **Poll DEV.to** fails with HTTP 401, DEV.to rejected the API key. Generate a
+valid key for the account whose articles you want to track, update the repository
+Actions secret `DEV_API_KEY`, and rerun the workflow. A failed poll remains a
+workflow failure; it does not commit an empty result.
+
 ## Use
     python devto_pulse.py report            # timing table
     python devto_pulse.py poll              # manual poll (needs DEV_API_KEY)

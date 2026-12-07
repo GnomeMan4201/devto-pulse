@@ -10,7 +10,7 @@ Stdlib only (runs in a-Shell, Termux, or GitHub Actions).
 Needs DEV_API_KEY (dev.to -> Settings -> Extensions -> API keys).
 Only aggregate counts on your own posts are collected; no reactor identities.
 """
-import argparse, csv, json, os, sys, time, urllib.request
+import argparse, csv, json, os, sys, time, urllib.error, urllib.request
 from datetime import datetime, timezone
 
 API = "https://dev.to/api/articles/me/published"
@@ -57,6 +57,13 @@ def poll(args):
     key = os.environ.get("DEV_API_KEY", "")
     if not key and not args.fixture:
         sys.exit("DEV_API_KEY not set")
+    try:
+        articles = fetch_articles(key, args.fixture)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            sys.exit("DEV.to rejected DEV_API_KEY (HTTP 401). Generate a valid DEV Community "
+                     "API key and update the DEV_API_KEY GitHub Actions secret.")
+        raise
     now = datetime.now(timezone.utc)
     prev = last_state(args.csv)
     new_file = not os.path.exists(args.csv)
@@ -66,7 +73,7 @@ def poll(args):
         w = csv.DictWriter(f, fieldnames=FIELDS)
         if new_file:
             w.writeheader()
-        for a in fetch_articles(key, args.fixture):
+        for a in articles:
             pub = a.get("published_at")
             if not pub:
                 continue
